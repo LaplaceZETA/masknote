@@ -355,7 +355,7 @@
     </div>
     <div class="header-actions">
       <button type="button" id="sampleBtn">サンプル入力</button>
-      <button type="button" id="themeBtn">黒に切替</button>
+      <button type="button" id="themeBtn">ダークモード</button>
     </div>
   </header>
 
@@ -784,7 +784,7 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    $("themeBtn").textContent = theme === "dark" ? "白に切替" : "黒に切替";
+    $("themeBtn").textContent = theme === "dark" ? "ライトモード" : "ダークモード";
     try { localStorage.setItem(STORAGE_THEME, theme); } catch {}
   }
 
