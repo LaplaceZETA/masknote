@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
-<title>MaskNote v1.0 — AI貼付前 ローカル匿名化・復元ツール</title>
+<title>MaskNote v1.1 — Local Text Anonymizer &amp; Restorer</title>
 <style>
   :root {
     --bg: #FFFFFF;
@@ -350,11 +350,12 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>MaskNote<span class="ver">v1.0</span></h1>
-      <p class="subtitle">AIへ貼る前のローカル匿名化・返答の自動復元（完全オフライン・外部通信ゼロ・単一HTML）</p>
+      <h1>MaskNote<span class="ver">v1.1</span></h1>
+      <p class="subtitle" id="subtitleText">AIへ貼る前のローカル匿名化・返答の自動復元（完全オフライン・外部通信ゼロ・単一HTML）</p>
     </div>
     <div class="header-actions">
       <button type="button" id="sampleBtn">サンプル入力</button>
+      <button type="button" id="langBtn" aria-label="Switch language">EN</button>
       <button type="button" id="themeBtn">ダークモード</button>
     </div>
   </header>
@@ -365,7 +366,7 @@
       <button type="button" class="tab" id="tabRestore" role="tab" aria-selected="false">2. 元に戻す（AIの返答）</button>
     </div>
     <div class="preset-bar">
-      <span class="preset-label">プリセット:</span>
+      <span class="preset-label" id="presetLabel">プリセット:</span>
       <button type="button" class="btn-sm" id="presetBiz">ビジネス文書</button>
       <button type="button" class="btn-sm" id="presetDev">コード・ログ</button>
       <button type="button" class="btn-sm" id="presetAll">すべてオン</button>
@@ -375,32 +376,32 @@
   <section id="maskPanel">
     <div class="controls">
       <div class="controls-row">
-        <label><input type="checkbox" id="optEmail" checked> メールアドレス</label>
-        <label><input type="checkbox" id="optPhone" checked> 電話番号</label>
-        <label><input type="checkbox" id="optKey" checked> APIキー・秘密値</label>
-        <label><input type="checkbox" id="optPath" checked> パスのユーザー名</label>
-        <label><input type="checkbox" id="optAddr" checked> 郵便番号・住所</label>
-        <label><input type="checkbox" id="optCard" checked> 長桁番号（カード/口座等）</label>
-        <label><input type="checkbox" id="optIp" checked> IPアドレス</label>
-        <label><input type="checkbox" id="optCorp"> 法人名（株式会社等）</label>
-        <label><input type="checkbox" id="optUrl"> URL</label>
+        <label><input type="checkbox" id="optEmail" checked> <span id="lblEmail">メールアドレス</span></label>
+        <label><input type="checkbox" id="optPhone" checked> <span id="lblPhone">電話番号（日本/国際）</span></label>
+        <label><input type="checkbox" id="optKey" checked> <span id="lblKey">APIキー・秘密値</span></label>
+        <label><input type="checkbox" id="optPath" checked> <span id="lblPath">パスのユーザー名</span></label>
+        <label><input type="checkbox" id="optAddr" checked> <span id="lblAddr">郵便番号・住所（日英）</span></label>
+        <label><input type="checkbox" id="optCard" checked> <span id="lblCard">カード/SSN/IBAN/長桁番号</span></label>
+        <label><input type="checkbox" id="optIp" checked> <span id="lblIp">IPアドレス</span></label>
+        <label><input type="checkbox" id="optCorp"> <span id="lblCorp">法人名（株式会社/Inc./LLC等）</span></label>
+        <label><input type="checkbox" id="optUrl"> <span id="lblUrl">URL</span></label>
       </div>
 
       <div class="style-row">
         <div class="style-group">
-          <label for="tokenStyle" class="meta">置換トークン形式:</label>
+          <label for="tokenStyle" class="meta" id="lblTokenStyle">置換トークン形式:</label>
           <select id="tokenStyle">
-            <option value="jp" selected>日本語ラベル（例: [メールA]・復元可）</option>
-            <option value="en">英語ID（例: &lt;EMAIL_1&gt;・コード向け・復元可）</option>
-            <option value="redact">一律伏字（例: [伏字]・復元不可）</option>
+            <option value="jp" id="optStyleJp" selected>日本語ラベル（例: [メールA]・復元可）</option>
+            <option value="en" id="optStyleEn">英語ID（例: &lt;EMAIL_1&gt;・コード/英語向け・復元可）</option>
+            <option value="redact" id="optStyleRedact">一律伏字（例: [伏字] / [REDACTED]・復元不可）</option>
           </select>
         </div>
-        <span class="meta">ショートカット: Cmd / Ctrl + Enter で実行</span>
+        <span class="meta" id="shortcutHint">ショートカット: Cmd / Ctrl + Enter で実行</span>
       </div>
 
       <div class="custom-box">
         <div>
-          <div class="meta" style="margin-bottom:4px;">独自に隠したい語（1行に1語、または「元の語 =&gt; 置換名」で指定。ブラウザ内のみ保存）</div>
+          <div class="meta" id="customHint" style="margin-bottom:4px;">独自に隠したい語（1行に1語、または「元の語 =&gt; 置換名」で指定。ブラウザ内のみ保存）</div>
           <textarea id="customTerms" placeholder="山田太郎&#10;株式会社サンプル =&gt; [会社A]&#10;プロジェクトX =&gt; [案件A]"></textarea>
         </div>
         <div class="custom-actions">
@@ -415,7 +416,7 @@
     <div class="grid">
       <div class="pane">
         <div class="pane-head">
-          <span class="pane-title">元の文章（テキストファイルをドロップ可）</span>
+          <span class="pane-title" id="inPaneTitle">元の文章（テキストファイルをドロップ可）</span>
           <div class="pane-tools">
             <button type="button" class="btn-sm" id="loadFileBtn">ファイル読込</button>
             <input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.log,.env,.py,.js,.ts,.html,.yml,.yaml,.xml" class="hidden">
@@ -426,7 +427,7 @@
       </div>
       <div class="pane">
         <div class="pane-head">
-          <span class="pane-title">匿名化後（AIへ貼る文章）</span>
+          <span class="pane-title" id="outPaneTitle">匿名化後（AIへ貼る文章）</span>
           <div class="pane-tools">
             <button type="button" class="btn-sm" id="downloadMaskedBtn">保存(.txt)</button>
             <span class="meta" id="outCount">0文字</span>
@@ -450,14 +451,14 @@
     <div class="grid">
       <div class="pane">
         <div class="pane-head">
-          <span class="pane-title">AIの返答（[メールA] などのまま貼付）</span>
+          <span class="pane-title" id="resInTitle">AIの返答（[メールA] などのまま貼付）</span>
           <span class="meta" id="resInCount">0文字</span>
         </div>
         <textarea id="aiReplyText" placeholder="AIから返ってきた文章をここに貼り付けてください。現在の対応表をもとに自動で元の語へ戻します。"></textarea>
       </div>
       <div class="pane">
         <div class="pane-head">
-          <span class="pane-title">復元後（元の語に戻した文章）</span>
+          <span class="pane-title" id="resOutTitle">復元後（元の語に戻した文章）</span>
           <div class="pane-tools">
             <button type="button" class="btn-sm" id="downloadRestoredBtn">保存(.txt)</button>
             <span class="meta" id="resOutCount">0文字</span>
@@ -478,7 +479,7 @@
 
   <section class="map-section">
     <div class="map-head">
-      <h2>現在の置換対応表（<span id="mapCount">0</span>件）</h2>
+      <h2><span id="mapHeadingPrefix">現在の置換対応表（</span><span id="mapCount">0</span><span id="mapHeadingSuffix">件）</span></h2>
       <div class="map-actions">
         <button type="button" class="btn-sm" id="exportMapBtn">対応表をJSON保存</button>
         <button type="button" class="btn-sm" id="importMapBtn">対応表を読込</button>
@@ -492,8 +493,8 @@
   </section>
 
   <footer>
-    <span>LaplaceZETA — MaskNote v1.0</span>
-    <span>外部送信なし・オフライン動作・対応表は手動保存しない限りブラウザ終了時に破棄されます</span>
+    <span>LaplaceZETA — MaskNote v1.1</span>
+    <span id="footerNote">外部送信なし・オフライン動作・対応表は手動保存しない限りブラウザ終了時に破棄されます</span>
   </footer>
 </div>
 
@@ -502,13 +503,241 @@
   const STORAGE_THEME = "masknote_theme_v1";
   const STORAGE_CUSTOM = "masknote_custom_terms_v1";
   const STORAGE_STYLE = "masknote_token_style_v1";
+  const STORAGE_LANG = "masknote_lang_v1";
 
   const $ = (id) => document.getElementById(id);
 
-  // 対応表（タブ内メモリ保持：同じ元文字列には同じトークンを割当）
+  let currentLang = "ja";
   let origToToken = new Map();
   let tokenToOrig = new Map();
   let categoryCounters = {};
+
+  const I18N = {
+    ja: {
+      pageTitle: "MaskNote v1.1 — AI貼付前 ローカル匿名化・復元ツール",
+      subtitle: "AIへ貼る前のローカル匿名化・返答の自動復元（完全オフライン・外部通信ゼロ・単一HTML）",
+      sampleBtn: "サンプル入力",
+      langBtn: "EN",
+      themeDark: "ダークモード",
+      themeLight: "ライトモード",
+      tabMask: "1. 匿名化する（AIへ貼る前）",
+      tabRestore: "2. 元に戻す（AIの返答）",
+      presetLabel: "プリセット:",
+      presetBiz: "ビジネス文書",
+      presetDev: "コード・ログ",
+      presetAll: "すべてオン",
+      lblEmail: "メールアドレス",
+      lblPhone: "電話番号（日本/国際）",
+      lblKey: "APIキー・秘密値",
+      lblPath: "パスのユーザー名",
+      lblAddr: "郵便番号・住所（日英）",
+      lblCard: "カード/SSN/IBAN/長桁番号",
+      lblIp: "IPアドレス",
+      lblCorp: "法人名（株式会社/Inc./LLC等）",
+      lblUrl: "URL",
+      lblTokenStyle: "置換トークン形式:",
+      optStyleJp: "日本語ラベル（例: [メールA]・復元可）",
+      optStyleEn: "英語ID（例: <EMAIL_1>・コード/英語向け・復元可）",
+      optStyleRedact: "一律伏字（例: [伏字]・復元不可）",
+      shortcutHint: "ショートカット: Cmd / Ctrl + Enter で実行",
+      customHint: "独自に隠したい語（1行に1語、または「元の語 => 置換名」で指定。ブラウザ内のみ保存）",
+      customPh: "山田太郎\n株式会社サンプル => [会社A]\nプロジェクトX => [案件A]",
+      exportDictBtn: "辞書を保存",
+      importDictBtn: "辞書を読込",
+      clearCustomBtn: "辞書を消去",
+      inPaneTitle: "元の文章（テキストファイルをドロップ可）",
+      loadFileBtn: "ファイル読込",
+      inputPh: "AIに相談したい文章・メール・ログ・コードを貼り付けるか、テキストファイルをここにドロップしてください。",
+      outPaneTitle: "匿名化後（AIへ貼る文章）",
+      downloadBtn: "保存(.txt)",
+      maskedPh: "「匿名化する」を押すとここに結果が出ます。",
+      runMaskBtn: "匿名化する",
+      runMaskCopyBtn: "匿名化してコピー",
+      copyMaskedBtn: "匿名化後をコピー",
+      clearAllBtn: "入力をクリア",
+      maskIdle: "待機中",
+      resInTitle: "AIの返答（[メールA] や <EMAIL_1> のまま貼付）",
+      aiReplyPh: "AIから返ってきた文章をここに貼り付けてください。現在の対応表をもとに自動で元の語へ戻します。",
+      resOutTitle: "復元後（元の語に戻した文章）",
+      restoredPh: "「元に戻す」を押すとここに結果が出ます。",
+      runRestoreBtn: "元に戻す",
+      runRestoreCopyBtn: "元に戻してコピー",
+      copyRestoredBtn: "復元後をコピー",
+      clearRestoreBtn: "返答欄をクリア",
+      restoreIdle: "対応表を使って復元します",
+      mapPrefix: "現在の置換対応表（",
+      mapSuffix: "件）",
+      exportMapBtn: "対応表をJSON保存",
+      importMapBtn: "対応表を読込",
+      resetMapBtn: "対応表をリセット",
+      mapEmpty: "まだ置換された項目はありません（対応表はこのタブ内メモリにのみ保持され、閉じると自動消去されます）。",
+      mapColToken: "置換後トークン",
+      mapColOrig: "元の文字列",
+      footerNote: "外部送信なし・オフライン動作・対応表は手動保存しない限りブラウザ終了時に破棄されます",
+      charsUnit: (n) => `${n}文字`,
+      redactToken: "[伏字]",
+      emptyInput: "元の文章が空です",
+      maskDone: (hits, size) => `完了（${hits}箇所を置換・対応表 ${size}件）`,
+      breakdownPrefix: (parts) => `内訳: ${parts.join(" / ")}`,
+      breakdownNone: "検出された対象はありませんでした",
+      emptyRestore: "AIの返答欄が空です",
+      emptyMapRestore: "対応表が空のためそのまま表示しました",
+      restoreDone: (hits) => `復元完了（${hits}箇所を元の語へ戻しました）`,
+      presetApplied: "プリセットを適用しました",
+      copyEmpty: "コピーする文章がありません",
+      copyDone: (label) => `${label}をコピーしました`,
+      maskedLabel: "匿名化後の文章",
+      restoredLabel: "復元後の文章",
+      saveEmpty: "保存する内容がありません",
+      saveDone: (name) => `${name} を保存しました`,
+      fileLoaded: (name) => `ファイル「${name}」を読み込みました`,
+      dictLoaded: (name) => `辞書「${name}」を読み込みました`,
+      dictCleared: "独自辞書を消去しました",
+      clearedInput: "入力をクリアしました",
+      clearedRestore: "返答欄をクリアしました",
+      mapSaveEmpty: "保存する対応表が空です",
+      mapLoaded: (n) => `対応表を ${n}件 読み込みました`,
+      mapLoadErr: "対応表JSONの形式を読み込めませんでした",
+      mapReset: "対応表をリセットしました",
+      catNames: {
+        custom: "独自辞書",
+        path: "パス",
+        key: "APIキー",
+        secret: "秘密値",
+        url: "URL",
+        email: "メール",
+        ssn: "SSN",
+        iban: "IBAN",
+        card: "長桁番号",
+        phone: "電話",
+        zip: "郵便番号",
+        addr: "住所",
+        ip: "IP",
+        corp: "法人名",
+      },
+      sampleCustom: "佐藤花子 => [担当A]\n株式会社テスト商事 => [取引先A]",
+      sampleInput: [
+        "株式会社テスト商事の佐藤花子様へ返信メールを作りたいです。",
+        "連絡先: hanako.sato@example.com / 090-1234-5678",
+        "送付先: 〒100-0001 東京都千代田区サンプル町1-2-3",
+        "サーバーIP: 192.168.10.25 / 設定パス: /home/sampleuser/work/config.env",
+        "OPENAI_API_KEY=sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz123456"
+      ].join("\n"),
+    },
+    en: {
+      pageTitle: "MaskNote v1.1 — Local Text Anonymizer & Restorer",
+      subtitle: "Anonymize sensitive text before pasting into AI & restore replies locally (100% offline, zero network, single HTML)",
+      sampleBtn: "Load Sample",
+      langBtn: "日本語",
+      themeDark: "Dark Mode",
+      themeLight: "Light Mode",
+      tabMask: "1. Mask (Before AI)",
+      tabRestore: "2. Restore (AI Reply)",
+      presetLabel: "Presets:",
+      presetBiz: "Business",
+      presetDev: "Code / Logs",
+      presetAll: "Enable All",
+      lblEmail: "Emails",
+      lblPhone: "Phone (US/Intl/JP)",
+      lblKey: "API Keys & Secrets",
+      lblPath: "OS User Paths",
+      lblAddr: "ZIP & Addresses (EN/JP)",
+      lblCard: "Cards / SSN / IBAN / Long IDs",
+      lblIp: "IP Addresses",
+      lblCorp: "Company Names (Inc./LLC/Corp.)",
+      lblUrl: "URLs",
+      lblTokenStyle: "Placeholder Style:",
+      optStyleJp: "Japanese labels (e.g. [メールA] · reversible)",
+      optStyleEn: "English IDs (e.g. <EMAIL_1> · code-friendly · reversible)",
+      optStyleRedact: "Static Redaction (e.g. [REDACTED] · one-way)",
+      shortcutHint: "Shortcut: Cmd / Ctrl + Enter to run",
+      customHint: "Custom dictionary (one term per line, or 'original => placeholder'. Stored locally in browser only)",
+      customPh: "Jane Doe\nAcme Corp => <CLIENT_A>\nProject Apollo => <PROJECT_A>",
+      exportDictBtn: "Export Dict",
+      importDictBtn: "Import Dict",
+      clearCustomBtn: "Clear Dict",
+      inPaneTitle: "Original Text (drag & drop a text file)",
+      loadFileBtn: "Open File",
+      inputPh: "Paste sensitive emails, contracts, logs, or code here — or drop a text file.",
+      outPaneTitle: "Masked Output (safe to paste into AI)",
+      downloadBtn: "Save (.txt)",
+      maskedPh: "Click 'Mask' to generate anonymized output here.",
+      runMaskBtn: "Mask",
+      runMaskCopyBtn: "Mask & Copy",
+      copyMaskedBtn: "Copy Masked",
+      clearAllBtn: "Clear Input",
+      maskIdle: "Ready",
+      resInTitle: "AI Reply (paste reply with <EMAIL_1> / [メールA] tokens)",
+      aiReplyPh: "Paste the AI response here. MaskNote restores every placeholder using the active in-memory table.",
+      resOutTitle: "Restored Text (original values restored)",
+      restoredPh: "Click 'Restore' to recover original terms here.",
+      runRestoreBtn: "Restore",
+      runRestoreCopyBtn: "Restore & Copy",
+      copyRestoredBtn: "Copy Restored",
+      clearRestoreBtn: "Clear Reply",
+      restoreIdle: "Restores using current mapping table",
+      mapPrefix: "Active Mapping Table (",
+      mapSuffix: " items)",
+      exportMapBtn: "Export JSON",
+      importMapBtn: "Import JSON",
+      resetMapBtn: "Reset Table",
+      mapEmpty: "No placeholders yet. The mapping table stays in tab memory only and disappears when you close this tab.",
+      mapColToken: "Placeholder",
+      mapColOrig: "Original Value",
+      footerNote: "Zero external requests · 100% offline · Mapping table is discarded on tab close unless exported",
+      charsUnit: (n) => `${n} chars`,
+      redactToken: "[REDACTED]",
+      emptyInput: "Input text is empty",
+      maskDone: (hits, size) => `Done (${hits} replaced · ${size} in table)`,
+      breakdownPrefix: (parts) => `Detected: ${parts.join(" / ")}`,
+      breakdownNone: "No sensitive patterns detected",
+      emptyRestore: "AI reply field is empty",
+      emptyMapRestore: "Mapping table is empty; output shown as-is",
+      restoreDone: (hits) => `Restored (${hits} placeholders replaced)`,
+      presetApplied: "Preset applied",
+      copyEmpty: "Nothing to copy",
+      copyDone: (label) => `Copied ${label}`,
+      maskedLabel: "masked text",
+      restoredLabel: "restored text",
+      saveEmpty: "Nothing to save",
+      saveDone: (name) => `Saved ${name}`,
+      fileLoaded: (name) => `Loaded file "${name}"`,
+      dictLoaded: (name) => `Loaded dictionary "${name}"`,
+      dictCleared: "Custom dictionary cleared",
+      clearedInput: "Input cleared",
+      clearedRestore: "Reply cleared",
+      mapSaveEmpty: "Mapping table is empty",
+      mapLoaded: (n) => `Loaded ${n} mapping entries`,
+      mapLoadErr: "Could not parse mapping JSON",
+      mapReset: "Mapping table reset",
+      catNames: {
+        custom: "Custom",
+        path: "Path",
+        key: "API Key",
+        secret: "Secret",
+        url: "URL",
+        email: "Email",
+        ssn: "SSN",
+        iban: "IBAN",
+        card: "Card/ID",
+        phone: "Phone",
+        zip: "ZIP",
+        addr: "Address",
+        ip: "IP",
+        corp: "Company",
+      },
+      sampleCustom: "Jane Doe => <CONTACT_A>\nProject Apollo => <PROJECT_A>",
+      sampleInput: [
+        "Draft a follow-up email to Jane Doe at Northwind Holdings LLC regarding Project Apollo.",
+        "Contact: jane.doe@example.com / +1 (415) 555-0198",
+        "Billing: 742 Evergreen Terrace, San Francisco, CA 94105 | SSN: 123-45-6789",
+        "Wire IBAN: DE89 3704 0044 0532 0130 00 | Server: 10.24.8.15",
+        "Path: /home/jdoe/secrets/.env | Authorization: Bearer tok_live_AbCdEfGhIjKlMnOpQrStUvWx"
+      ].join("\n"),
+    },
+  };
+
+  const t = () => I18N[currentLang] || I18N.ja;
 
   const LABELS = {
     custom: { jp: "伏字", en: "TERM" },
@@ -522,6 +751,8 @@
     ip:     { jp: "IP_", en: "IP" },
     corp:   { jp: "法人", en: "ORG" },
     num:    { jp: "番号", en: "NUM" },
+    ssn:    { jp: "SSN_", en: "SSN" },
+    iban:   { jp: "IBAN_", en: "IBAN" },
   };
 
   function indexToAlpha(n) {
@@ -537,7 +768,7 @@
 
   function nextToken(catKey) {
     const style = $("tokenStyle").value;
-    if (style === "redact") return "[伏字]";
+    if (style === "redact") return t().redactToken;
     const meta = LABELS[catKey] || { jp: "伏字", en: "MASK" };
     categoryCounters[catKey] = (categoryCounters[catKey] || 0) + 1;
     const format = (idx) =>
@@ -556,7 +787,7 @@
     if (!original) return original;
     const style = $("tokenStyle").value;
     if (style === "redact") {
-      return preferredToken || "[伏字]";
+      return preferredToken || t().redactToken;
     }
     if (origToToken.has(original)) return origToToken.get(original);
     const token =
@@ -595,11 +826,12 @@
   }
 
   function maskText() {
+    const L = t();
     const src = $("inputText").value;
     if (!src) {
       $("maskedText").value = "";
-      $("outCount").textContent = "0文字";
-      $("maskStatus").textContent = "元の文章が空です";
+      $("outCount").textContent = L.charsUnit(0);
+      $("maskStatus").textContent = L.emptyInput;
       $("maskBreakdown").textContent = "";
       return false;
     }
@@ -607,12 +839,13 @@
     let out = src;
     let replaceHits = 0;
     const hitByCat = {};
-    const countHit = (name) => {
+    const countHit = (key) => {
       replaceHits += 1;
-      hitByCat[name] = (hitByCat[name] || 0) + 1;
+      const label = L.catNames[key] || key;
+      hitByCat[label] = (hitByCat[label] || 0) + 1;
     };
 
-    // 二重置換・連鎖置換を完全に防ぐため、置換済みトークンを一時マーカーへ退避し最後に一括展開する
+    // Stash replaced tokens in Private Use Area markers to prevent chained replacement
     const placeholders = [];
     const stash = (token) => {
       const idx = placeholders.length;
@@ -620,141 +853,175 @@
       return `\uE000MN_${idx}\uE001`;
     };
 
-    // 1. 独自辞書（最優先）
+    // 1. Custom dictionary (highest priority)
     const customRules = parseCustomRules($("customTerms").value);
     for (const r of customRules) {
       const re = new RegExp(escapeRegExp(r.src), "g");
       out = out.replace(re, (m) => {
-        countHit("独自辞書");
+        countHit("custom");
         return stash(registerPair(m, r.dst, "custom"));
       });
     }
 
-    // 2. パスのユーザー名
+    // 2. OS user paths (macOS / Linux / Windows)
     if ($("optPath").checked) {
       out = out.replace(/(\/(?:Users|home)\/|C:\\Users\\)([A-Za-z0-9._-]+)/g, (full, prefix, user) => {
         if (isAlreadyToken(user)) return full;
-        countHit("パス");
+        countHit("path");
         return prefix + stash(registerPair(user, null, "user"));
       });
     }
 
-    // 3. APIキー・トークン・.env秘密値
+    // 3. API keys, tokens, Bearer headers, and .env secrets
     if ($("optKey").checked) {
-      const keyRe = /\b(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|pk_(?:live|test)_[A-Za-z0-9]{16,}|rk_(?:live|test)_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{25,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{16,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
+      const keyRe = /\b(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|(?:pk|rk|sk)_(?:live|test)_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{25,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|xai-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{16,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
       out = out.replace(keyRe, (m) => {
-        countHit("APIキー");
+        countHit("key");
         return stash(registerPair(m, null, "key"));
       });
       const bearerRe = /(\bBearer\s+)([A-Za-z0-9._~+/-]{16,}=*)/g;
       out = out.replace(bearerRe, (full, prefix, secret) => {
         if (isAlreadyToken(secret)) return full;
-        countHit("APIキー");
+        countHit("key");
         return prefix + stash(registerPair(secret, null, "key"));
       });
-      const envRe = /(\b[A-Z0-9_]*(?:API_KEY|SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE_KEY)\s*[=:]\s*["']?)([^\s"'#\uE000\uE001]{8,})(["']?)/g;
+      const envRe = /(\b[A-Z0-9_]*(?:API_KEY|SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE_KEY|ACCESS_KEY)\s*[=:]\s*["']?)([^\s"'#\uE000\uE001]{8,})(["']?)/g;
       out = out.replace(envRe, (full, p1, secret, p3) => {
         if (isAlreadyToken(secret)) return full;
-        countHit("秘密値");
+        countHit("secret");
         return p1 + stash(registerPair(secret, null, "key")) + p3;
       });
     }
 
-    // 4. URL（任意：メールより先に保護して URL 内 @ の部分分割を防ぐ）
+    // 4. URLs (optional, before email to avoid splitting @ inside URLs)
     if ($("optUrl").checked) {
       const urlRe = /https?:\/\/[^\s<>「」『』（）()\uE000\uE001]+/g;
       out = out.replace(urlRe, (m) => {
-        countHit("URL");
+        countHit("url");
         return stash(registerPair(m, null, "url"));
       });
     }
 
-    // 5. メールアドレス
+    // 5. Email addresses
     if ($("optEmail").checked) {
       const emailRe = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
       out = out.replace(emailRe, (m) => {
-        countHit("メール");
+        countHit("email");
         return stash(registerPair(m, null, "email"));
       });
     }
 
-    // 6. 長桁番号（12〜19桁・4桁×4組を電話番号より先に保護し、0始まり16桁カード番号の誤分割を防ぐ）
+    // 6. Financial & National IDs: IBAN, US SSN, and 12-19 digit cards/accounts
     if ($("optCard").checked) {
+      const ibanRe = /\b[A-Z]{2}\d{2}(?:[\s-]?[A-Z0-9]{4}){3,7}(?:[\s-]?[A-Z0-9]{1,4})?\b/g;
+      out = out.replace(ibanRe, (m) => {
+        const compact = m.replace(/[\s-]/g, "");
+        if (compact.length < 15 || compact.length > 34) return m;
+        countHit("iban");
+        return stash(registerPair(m, null, "iban"));
+      });
+      const ssnRe = /(?<![-\d])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![-\d])/g;
+      out = out.replace(ssnRe, (m) => {
+        countHit("ssn");
+        return stash(registerPair(m, null, "ssn"));
+      });
       const cardRe = /(?<![-\d])(?:\d{4}[-\s]){3}\d{3,4}(?![-\d])|(?<![-\d])\d{12,19}(?![-\d])/g;
       out = out.replace(cardRe, (m) => {
-        countHit("長桁番号");
+        countHit("card");
         return stash(registerPair(m, null, "num"));
       });
     }
 
-    // 7. 電話番号（前後数字境界を厳格化し、郵便番号より先に処理）
+    // 7. Phone numbers (Japan + North America + International E.164)
     if ($("optPhone").checked) {
-      const phoneRe = /(?<![-\d])(?:\+81[-\s]?|0)(?:\d{1,4}\(\d{1,4}\)\d{3,4}|\d{1,4}[-\s]\d{1,4}[-\s]\d{3,4}|\d{9,10})(?![-\d])/g;
-      out = out.replace(phoneRe, (m) => {
-        countHit("電話");
+      const phoneJpRe = /(?<![-\d])(?:\+81[-\s]?|0)(?:\d{1,4}\(\d{1,4}\)\d{3,4}|\d{1,4}[-\s]\d{1,4}[-\s]\d{3,4}|\d{9,10})(?![-\d])/g;
+      out = out.replace(phoneJpRe, (m) => {
+        countHit("phone");
+        return stash(registerPair(m, null, "phone"));
+      });
+      const phoneIntlRe = /(?<![-\d])(?:\+[1-9]\d{0,2}[-\s]?(?:\(\d{1,4}\)[-\s]?|\d{1,4}[-\s]?)\d{2,4}[-\s]?\d{3,4}(?:[-\s]?\d{2,4})?|\(\d{3}\)[-\s]?\d{3}[-\s]\d{4}|\b[2-9]\d{2}-\d{3}-\d{4}\b)(?![-\d])/g;
+      out = out.replace(phoneIntlRe, (m) => {
+        const digits = m.replace(/\D/g, "");
+        if (digits.length < 10 || digits.length > 15) return m;
+        countHit("phone");
         return stash(registerPair(m, null, "phone"));
       });
     }
 
-    // 8. 郵便番号・日本の住所
+    // 8. Postal codes & addresses (Japan + English street / US State+ZIP)
     if ($("optAddr").checked) {
       out = out.replace(/(?:〒\s*)?(?<![-\d])\d{3}-\d{4}(?![-\d])/g, (m) => {
-        countHit("郵便番号");
+        countHit("zip");
         return stash(registerPair(m, null, "zip"));
       });
       const prefRe = /(?:北海道|青森県|岩手県|宮城県|秋田県|山形県|福島県|茨城県|栃木県|群馬県|埼玉県|千葉県|東京都|神奈川県|新潟県|富山県|石川県|福井県|山梨県|長野県|岐阜県|静岡県|愛知県|三重県|滋賀県|京都府|大阪府|兵庫県|奈良県|和歌山県|鳥取県|島根県|岡山県|広島県|山口県|徳島県|香川県|愛媛県|高知県|福岡県|佐賀県|長崎県|熊本県|大分県|宮崎県|鹿児島県|沖縄県)[^\s、。,.\n「」『』（）()\uE000\uE001]{2,36}/g;
       out = out.replace(prefRe, (m) => {
-        countHit("住所");
+        countHit("addr");
         return stash(registerPair(m, null, "addr"));
+      });
+      const enAddrRe = /\b\d{1,5}\s+[A-Z][A-Za-z0-9.'-]+(?:\s+[A-Z][A-Za-z0-9.'-]+){0,3}\s+(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Drive|Dr\.?|Lane|Ln\.?|Terrace|Court|Ct\.?|Way|Parkway|Pkwy\.?)(?:,\s*(?:Suite|Ste\.?|Apt\.?|Unit|#)\s*[A-Za-z0-9-]+)?/g;
+      out = out.replace(enAddrRe, (m) => {
+        countHit("addr");
+        return stash(registerPair(m, null, "addr"));
+      });
+      const usZipRe = /\b(?:AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)\s+\d{5}(?:-\d{4})?\b/g;
+      out = out.replace(usZipRe, (m) => {
+        countHit("zip");
+        return stash(registerPair(m, null, "zip"));
       });
     }
 
-    // 9. IPv4アドレス
+    // 9. IPv4 addresses
     if ($("optIp").checked) {
       const ipRe = /\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g;
       out = out.replace(ipRe, (m) => {
-        countHit("IP");
+        countHit("ip");
         return stash(registerPair(m, null, "ip"));
       });
     }
 
-    // 10. 法人名補助（任意）
+    // 10. Company names (Japanese + English Inc./LLC/Corp./Ltd./GmbH)
     if ($("optCorp").checked) {
-      const corpRe = /(?:(?:株式会社|有限会社|合同会社|合資会社|一般社団法人|特定非営利活動法人)[一-龠ぁ-んァ-ヶーA-Za-z0-9・]{1,20}|[一-龠ぁ-んァ-ヶーA-Za-z0-9・]{2,20}(?:株式会社|有限会社|合同会社))/g;
-      out = out.replace(corpRe, (m) => {
-        countHit("法人名");
+      const corpJpRe = /(?:(?:株式会社|有限会社|合同会社|合資会社|一般社団法人|特定非営利活動法人)[一-龠ぁ-んァ-ヶーA-Za-z0-9・]{1,20}|[一-龠ぁ-んァ-ヶーA-Za-z0-9・]{2,20}(?:株式会社|有限会社|合同会社))/g;
+      out = out.replace(corpJpRe, (m) => {
+        countHit("corp");
+        return stash(registerPair(m, null, "corp"));
+      });
+      const corpEnRe = /\b(?:[A-Z][A-Za-z0-9&'-]+\s+){1,4}(?:Inc\.|Inc\b|LLC\b|L\.L\.C\.|Corp\.|Corp\b|Corporation\b|Ltd\.|Ltd\b|Co\.,\s*Ltd\.|GmbH\b|PLC\b|LLP\b)/g;
+      out = out.replace(corpEnRe, (m) => {
+        countHit("corp");
         return stash(registerPair(m, null, "corp"));
       });
     }
 
-    // 一時マーカーを実トークンへ一括展開
+    // Expand stashed tokens
     out = out.replace(/\uE000MN_(\d+)\uE001/g, (_, idxStr) => placeholders[Number(idxStr)] ?? "");
 
     $("maskedText").value = out;
-    $("outCount").textContent = `${out.length}文字`;
-    $("maskStatus").textContent = `完了（${replaceHits}箇所を置換・対応表 ${tokenToOrig.size}件）`;
+    $("outCount").textContent = L.charsUnit(out.length);
+    $("maskStatus").textContent = L.maskDone(replaceHits, tokenToOrig.size);
     const parts = Object.entries(hitByCat).map(([k, v]) => `${k} ${v}`);
-    $("maskBreakdown").textContent = parts.length ? `内訳: ${parts.join(" / ")}` : "検出された対象はありませんでした";
+    $("maskBreakdown").textContent = parts.length ? L.breakdownPrefix(parts) : L.breakdownNone;
     renderMap();
     return true;
   }
 
   function restoreText() {
+    const L = t();
     const src = $("aiReplyText").value;
     if (!src) {
       $("restoredText").value = "";
-      $("resOutCount").textContent = "0文字";
-      $("restoreStatus").textContent = "AIの返答欄が空です";
+      $("resOutCount").textContent = L.charsUnit(0);
+      $("restoreStatus").textContent = L.emptyRestore;
       return false;
     }
     if (tokenToOrig.size === 0) {
       $("restoredText").value = src;
-      $("resOutCount").textContent = `${src.length}文字`;
-      $("restoreStatus").textContent = "対応表が空のためそのまま表示しました";
+      $("resOutCount").textContent = L.charsUnit(src.length);
+      $("restoreStatus").textContent = L.emptyMapRestore;
       return true;
     }
 
-    // 1パス同時復元により、復元文字列内に別トークンが含まれていても連鎖復元を起こさない
     let hits = 0;
     const pairs = Array.from(tokenToOrig.entries()).sort((a, b) => b[0].length - a[0].length);
     const unionRe = new RegExp(pairs.map(([tok]) => escapeRegExp(tok)).join("|"), "g");
@@ -763,29 +1030,104 @@
       return tokenToOrig.get(matched) ?? matched;
     });
     $("restoredText").value = out;
-    $("resOutCount").textContent = `${out.length}文字`;
-    $("restoreStatus").textContent = `復元完了（${hits}箇所を元の語へ戻しました）`;
+    $("resOutCount").textContent = L.charsUnit(out.length);
+    $("restoreStatus").textContent = L.restoreDone(hits);
     return true;
   }
 
   function renderMap() {
+    const L = t();
     $("mapCount").textContent = String(tokenToOrig.size);
     const box = $("mapContainer");
     if (tokenToOrig.size === 0) {
-      box.innerHTML = '<p class="empty">まだ置換された項目はありません（対応表はこのタブ内メモリにのみ保持され、閉じると自動消去されます）。</p>';
+      box.innerHTML = `<p class="empty">${L.mapEmpty}</p>`;
       return;
     }
     const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     const rows = Array.from(tokenToOrig.entries())
       .map(([tok, orig]) => `<tr><td><span class="token">${esc(tok)}</span></td><td>${esc(orig)}</td></tr>`)
       .join("");
-    box.innerHTML = `<table><thead><tr><th style="width:180px;">置換後トークン</th><th>元の文字列</th></tr></thead><tbody>${rows}</tbody></table>`;
+    box.innerHTML = `<table><thead><tr><th style="width:180px;">${L.mapColToken}</th><th>${L.mapColOrig}</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    $("themeBtn").textContent = theme === "dark" ? "ライトモード" : "ダークモード";
+    const L = t();
+    $("themeBtn").textContent = theme === "dark" ? L.themeLight : L.themeDark;
     try { localStorage.setItem(STORAGE_THEME, theme); } catch {}
+  }
+
+  function applyLang(lang, autoStyle = false) {
+    currentLang = lang === "en" ? "en" : "ja";
+    document.documentElement.setAttribute("lang", currentLang);
+    const L = t();
+    document.title = L.pageTitle;
+    $("subtitleText").textContent = L.subtitle;
+    $("sampleBtn").textContent = L.sampleBtn;
+    $("langBtn").textContent = L.langBtn;
+    const curTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    $("themeBtn").textContent = curTheme === "dark" ? L.themeLight : L.themeDark;
+    $("tabMask").textContent = L.tabMask;
+    $("tabRestore").textContent = L.tabRestore;
+    $("presetLabel").textContent = L.presetLabel;
+    $("presetBiz").textContent = L.presetBiz;
+    $("presetDev").textContent = L.presetDev;
+    $("presetAll").textContent = L.presetAll;
+    $("lblEmail").textContent = L.lblEmail;
+    $("lblPhone").textContent = L.lblPhone;
+    $("lblKey").textContent = L.lblKey;
+    $("lblPath").textContent = L.lblPath;
+    $("lblAddr").textContent = L.lblAddr;
+    $("lblCard").textContent = L.lblCard;
+    $("lblIp").textContent = L.lblIp;
+    $("lblCorp").textContent = L.lblCorp;
+    $("lblUrl").textContent = L.lblUrl;
+    $("lblTokenStyle").textContent = L.lblTokenStyle;
+    $("optStyleJp").textContent = L.optStyleJp;
+    $("optStyleEn").textContent = L.optStyleEn;
+    $("optStyleRedact").textContent = L.optStyleRedact;
+    $("shortcutHint").textContent = L.shortcutHint;
+    $("customHint").textContent = L.customHint;
+    $("customTerms").placeholder = L.customPh;
+    $("exportDictBtn").textContent = L.exportDictBtn;
+    $("importDictBtn").textContent = L.importDictBtn;
+    $("clearCustomBtn").textContent = L.clearCustomBtn;
+    $("inPaneTitle").textContent = L.inPaneTitle;
+    $("loadFileBtn").textContent = L.loadFileBtn;
+    $("inputText").placeholder = L.inputPh;
+    $("outPaneTitle").textContent = L.outPaneTitle;
+    $("downloadMaskedBtn").textContent = L.downloadBtn;
+    $("maskedText").placeholder = L.maskedPh;
+    $("runMaskBtn").textContent = L.runMaskBtn;
+    $("runMaskCopyBtn").textContent = L.runMaskCopyBtn;
+    $("copyMaskedBtn").textContent = L.copyMaskedBtn;
+    $("clearAllBtn").textContent = L.clearAllBtn;
+    $("maskStatus").textContent = L.maskIdle;
+    $("resInTitle").textContent = L.resInTitle;
+    $("aiReplyText").placeholder = L.aiReplyPh;
+    $("resOutTitle").textContent = L.resOutTitle;
+    $("downloadRestoredBtn").textContent = L.downloadBtn;
+    $("restoredText").placeholder = L.restoredPh;
+    $("runRestoreBtn").textContent = L.runRestoreBtn;
+    $("runRestoreCopyBtn").textContent = L.runRestoreCopyBtn;
+    $("copyRestoredBtn").textContent = L.copyRestoredBtn;
+    $("clearRestoreBtn").textContent = L.clearRestoreBtn;
+    $("restoreStatus").textContent = L.restoreIdle;
+    $("mapHeadingPrefix").textContent = L.mapPrefix;
+    $("mapHeadingSuffix").textContent = L.mapSuffix;
+    $("exportMapBtn").textContent = L.exportMapBtn;
+    $("importMapBtn").textContent = L.importMapBtn;
+    $("resetMapBtn").textContent = L.resetMapBtn;
+    $("footerNote").textContent = L.footerNote;
+    $("inCount").textContent = L.charsUnit($("inputText").value.length);
+    $("outCount").textContent = L.charsUnit($("maskedText").value.length);
+    $("resInCount").textContent = L.charsUnit($("aiReplyText").value.length);
+    $("resOutCount").textContent = L.charsUnit($("restoredText").value.length);
+    if (autoStyle) {
+      $("tokenStyle").value = currentLang === "en" ? "en" : "jp";
+    }
+    renderMap();
+    try { localStorage.setItem(STORAGE_LANG, currentLang); } catch {}
   }
 
   function switchTab(mode) {
@@ -809,27 +1151,29 @@
     for (const [id, val] of Object.entries(cfg)) {
       $(id).checked = val;
     }
-    $("maskStatus").textContent = `プリセットを適用しました`;
+    $("maskStatus").textContent = t().presetApplied;
   }
 
   async function copyField(el, statusEl, label) {
+    const L = t();
     if (!el.value) {
-      statusEl.textContent = "コピーする文章がありません";
+      statusEl.textContent = L.copyEmpty;
       return;
     }
     try {
       await navigator.clipboard.writeText(el.value);
-      statusEl.textContent = `${label}をコピーしました`;
+      statusEl.textContent = L.copyDone(label);
     } catch {
       el.select();
       document.execCommand("copy");
-      statusEl.textContent = `${label}をコピーしました`;
+      statusEl.textContent = L.copyDone(label);
     }
   }
 
   function downloadText(content, filename, statusEl) {
+    const L = t();
     if (!content) {
-      statusEl.textContent = "保存する内容がありません";
+      statusEl.textContent = L.saveEmpty;
       return;
     }
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
@@ -841,7 +1185,7 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    statusEl.textContent = `${filename} を保存しました`;
+    statusEl.textContent = L.saveDone(filename);
   }
 
   function loadTextFile(file) {
@@ -850,18 +1194,23 @@
     reader.onload = () => {
       const text = String(reader.result || "");
       $("inputText").value = text;
-      $("inCount").textContent = `${text.length}文字`;
-      $("maskStatus").textContent = `ファイル「${file.name}」を読み込みました`;
+      $("inCount").textContent = t().charsUnit(text.length);
+      $("maskStatus").textContent = t().fileLoaded(file.name);
     };
     reader.readAsText(file, "UTF-8");
   }
 
-  // イベント登録
+  // Event bindings
   $("tabMask").addEventListener("click", () => switchTab("mask"));
   $("tabRestore").addEventListener("click", () => switchTab("restore"));
   $("presetBiz").addEventListener("click", () => applyPreset("biz"));
   $("presetDev").addEventListener("click", () => applyPreset("dev"));
   $("presetAll").addEventListener("click", () => applyPreset("all"));
+
+  $("langBtn").addEventListener("click", () => {
+    const next = currentLang === "ja" ? "en" : "ja";
+    applyLang(next, true);
+  });
 
   $("themeBtn").addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -873,13 +1222,12 @@
   });
 
   $("inputText").addEventListener("input", (e) => {
-    $("inCount").textContent = `${e.target.value.length}文字`;
+    $("inCount").textContent = t().charsUnit(e.target.value.length);
   });
   $("aiReplyText").addEventListener("input", (e) => {
-    $("resInCount").textContent = `${e.target.value.length}文字`;
+    $("resInCount").textContent = t().charsUnit(e.target.value.length);
   });
 
-  // ドラッグ＆ドロップ読込
   const inputArea = $("inputText");
   inputArea.addEventListener("dragover", (e) => {
     e.preventDefault();
@@ -909,7 +1257,6 @@
     downloadText($("restoredText").value, "restored_text.txt", $("restoreStatus"))
   );
 
-  // 独自辞書の保存・読込
   $("customTerms").addEventListener("input", (e) => {
     try { localStorage.setItem(STORAGE_CUSTOM, e.target.value); } catch {}
   });
@@ -931,7 +1278,7 @@
       }
       $("customTerms").value = text;
       try { localStorage.setItem(STORAGE_CUSTOM, text); } catch {}
-      $("maskStatus").textContent = `辞書「${file.name}」を読み込みました`;
+      $("maskStatus").textContent = t().dictLoaded(file.name);
     };
     reader.readAsText(file, "UTF-8");
     e.target.value = "";
@@ -939,47 +1286,45 @@
   $("clearCustomBtn").addEventListener("click", () => {
     $("customTerms").value = "";
     try { localStorage.removeItem(STORAGE_CUSTOM); } catch {}
-    $("maskStatus").textContent = "独自辞書を消去しました";
+    $("maskStatus").textContent = t().dictCleared;
   });
 
-  // 匿名化・復元アクション
   $("runMaskBtn").addEventListener("click", maskText);
   $("runMaskCopyBtn").addEventListener("click", async () => {
-    if (maskText()) await copyField($("maskedText"), $("maskStatus"), "匿名化後の文章");
+    if (maskText()) await copyField($("maskedText"), $("maskStatus"), t().maskedLabel);
   });
   $("runRestoreBtn").addEventListener("click", restoreText);
   $("runRestoreCopyBtn").addEventListener("click", async () => {
-    if (restoreText()) await copyField($("restoredText"), $("restoreStatus"), "復元後の文章");
+    if (restoreText()) await copyField($("restoredText"), $("restoreStatus"), t().restoredLabel);
   });
-  $("copyMaskedBtn").addEventListener("click", () => copyField($("maskedText"), $("maskStatus"), "匿名化後の文章"));
-  $("copyRestoredBtn").addEventListener("click", () => copyField($("restoredText"), $("restoreStatus"), "復元後の文章"));
+  $("copyMaskedBtn").addEventListener("click", () => copyField($("maskedText"), $("maskStatus"), t().maskedLabel));
+  $("copyRestoredBtn").addEventListener("click", () => copyField($("restoredText"), $("restoreStatus"), t().restoredLabel));
 
   $("clearAllBtn").addEventListener("click", () => {
     $("inputText").value = "";
     $("maskedText").value = "";
-    $("inCount").textContent = "0文字";
-    $("outCount").textContent = "0文字";
+    $("inCount").textContent = t().charsUnit(0);
+    $("outCount").textContent = t().charsUnit(0);
     $("maskBreakdown").textContent = "";
-    $("maskStatus").textContent = "入力をクリアしました";
+    $("maskStatus").textContent = t().clearedInput;
   });
 
   $("clearRestoreBtn").addEventListener("click", () => {
     $("aiReplyText").value = "";
     $("restoredText").value = "";
-    $("resInCount").textContent = "0文字";
-    $("resOutCount").textContent = "0文字";
-    $("restoreStatus").textContent = "返答欄をクリアしました";
+    $("resInCount").textContent = t().charsUnit(0);
+    $("resOutCount").textContent = t().charsUnit(0);
+    $("restoreStatus").textContent = t().clearedRestore;
   });
 
-  // 対応表 JSON 保存・読込・リセット
   $("exportMapBtn").addEventListener("click", () => {
     if (tokenToOrig.size === 0) {
-      $("maskStatus").textContent = "保存する対応表が空です";
+      $("maskStatus").textContent = t().mapSaveEmpty;
       return;
     }
     const payload = {
       tool: "MaskNote",
-      version: "1.0",
+      version: "1.1",
       exportedAt: new Date().toISOString(),
       pairs: Array.from(tokenToOrig.entries()).map(([token, original]) => ({ token, original })),
     };
@@ -1003,10 +1348,10 @@
           }
         }
         renderMap();
-        $("maskStatus").textContent = `対応表を ${loaded}件 読み込みました`;
-        $("restoreStatus").textContent = `対応表を ${loaded}件 読み込みました`;
+        $("maskStatus").textContent = t().mapLoaded(loaded);
+        $("restoreStatus").textContent = t().mapLoaded(loaded);
       } catch {
-        $("maskStatus").textContent = "対応表JSONの形式を読み込めませんでした";
+        $("maskStatus").textContent = t().mapLoadErr;
       }
     };
     reader.readAsText(file, "UTF-8");
@@ -1017,10 +1362,9 @@
     tokenToOrig.clear();
     categoryCounters = {};
     renderMap();
-    $("maskStatus").textContent = "対応表をリセットしました";
+    $("maskStatus").textContent = t().mapReset;
   });
 
-  // キーボードショートカット（Cmd/Ctrl + Enter）
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
@@ -1032,33 +1376,37 @@
     }
   });
 
-  // サンプル入力（完全ダミーデータ）
   $("sampleBtn").addEventListener("click", () => {
+    const L = t();
     switchTab("mask");
-    $("customTerms").value = "佐藤花子 => [担当A]\n株式会社テスト商事 => [取引先A]";
-    $("inputText").value = [
-      "株式会社テスト商事の佐藤花子様へ返信メールを作りたいです。",
-      "連絡先: hanako.sato@example.com / 090-1234-5678",
-      "送付先: 〒100-0001 東京都千代田区サンプル町1-2-3",
-      "サーバーIP: 192.168.10.25 / 設定パス: /home/sampleuser/work/config.env",
-      "OPENAI_API_KEY=sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz123456"
-    ].join("\n");
-    $("inCount").textContent = `${$("inputText").value.length}文字`;
+    $("optCorp").checked = true;
+    $("customTerms").value = L.sampleCustom;
+    $("inputText").value = L.sampleInput;
+    $("inCount").textContent = L.charsUnit($("inputText").value.length);
     maskText();
   });
 
-  // 初期化
+  // Initialize theme, language, custom terms, and token style
   try {
     const savedTheme = localStorage.getItem(STORAGE_THEME);
-    applyTheme(savedTheme === "dark" ? "dark" : "light");
-    const savedCustom = localStorage.getItem(STORAGE_CUSTOM);
-    if (savedCustom) $("customTerms").value = savedCustom;
+    document.documentElement.setAttribute("data-theme", savedTheme === "dark" ? "dark" : "light");
+
+    const savedLang = localStorage.getItem(STORAGE_LANG);
+    const detectedLang = (navigator.language || "ja").toLowerCase().startsWith("ja") ? "ja" : "en";
+    const initLang = savedLang === "en" || savedLang === "ja" ? savedLang : detectedLang;
+
     const savedStyle = localStorage.getItem(STORAGE_STYLE);
-    if (savedStyle && ["jp", "en", "redact"].includes(savedStyle)) {
+    const hasSavedStyle = savedStyle && ["jp", "en", "redact"].includes(savedStyle);
+    applyLang(initLang, !hasSavedStyle);
+    if (hasSavedStyle) {
       $("tokenStyle").value = savedStyle;
     }
+
+    const savedCustom = localStorage.getItem(STORAGE_CUSTOM);
+    if (savedCustom) $("customTerms").value = savedCustom;
   } catch {
-    applyTheme("light");
+    document.documentElement.setAttribute("data-theme", "light");
+    applyLang("ja", true);
   }
 })();
 </script>
