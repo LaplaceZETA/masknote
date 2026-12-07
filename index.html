@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+<title>MaskNote v1.0 — AI貼付前 ローカル匿名化・復元ツール</title>
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #FAFAFA;
+    --ink: #111111;
+    --muted: #595959;
+    --line: #E5E5E5;
+    --line-strong: #CCCCCC;
+    --btn-bg: #111111;
+    --btn-ink: #FFFFFF;
+    --btn-hover: #2E2E2E;
+    --tag-bg: #F3F3F3;
+    --drop-bg: #F7F7F7;
+  }
+  [data-theme="dark"] {
+    --bg: #0B0B0B;
+    --surface: #141414;
+    --ink: #F2F2F2;
+    --muted: #A3A3A3;
+    --line: #262626;
+    --line-strong: #3D3D3D;
+    --btn-bg: #F2F2F2;
+    --btn-ink: #0B0B0B;
+    --btn-hover: #D4D4D4;
+    --tag-bg: #1D1D1D;
+    --drop-bg: #181818;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 24px 20px 56px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .ver {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+  .subtitle {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .tab-group {
+    display: flex;
+    gap: 6px;
+  }
+  .tab {
+    appearance: none;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .tab.active {
+    background: var(--btn-bg);
+    color: var(--btn-ink);
+    border-color: var(--btn-bg);
+  }
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .preset-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .btn-sm {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+  }
+  .controls-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .style-row {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .style-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  select {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .custom-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: start;
+  }
+  .custom-box textarea {
+    min-height: 70px;
+    font-size: 12px;
+  }
+  .custom-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 820px) {
+    .grid { grid-template-columns: 1fr; }
+    .custom-box { grid-template-columns: 1fr; }
+    .custom-actions { flex-direction: row; flex-wrap: wrap; }
+  }
+  .pane {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pane-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .pane-title {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pane-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  textarea {
+    width: 100%;
+    min-height: 310px;
+    padding: 12px;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Hiragino Sans", monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    resize: vertical;
+  }
+  textarea:focus {
+    outline: 1px solid var(--ink);
+    border-color: var(--ink);
+  }
+  textarea.dragover {
+    background: var(--drop-bg);
+    border-style: dashed;
+    border-color: var(--ink);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 10px;
+    align-items: center;
+  }
+  button {
+    appearance: none;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--surface);
+  }
+  button.primary {
+    background: var(--btn-bg);
+    color: var(--btn-ink);
+    border-color: var(--btn-bg);
+  }
+  button.primary:hover {
+    background: var(--btn-hover);
+  }
+  .status {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .breakdown {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 18px;
+    min-height: 18px;
+  }
+  .map-section {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+  .map-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .map-head h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .map-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th, td {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--line);
+    word-break: break-all;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 500;
+    background: var(--surface);
+  }
+  .token {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--tag-bg);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 10px 0;
+  }
+  footer {
+    margin-top: 28px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>MaskNote<span class="ver">v1.0</span></h1>
+      <p class="subtitle">AIへ貼る前のローカル匿名化・返答の自動復元（完全オフライン・外部通信ゼロ・単一HTML）</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="sampleBtn">サンプル入力</button>
+      <button type="button" id="themeBtn">黒に切替</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <div class="tab-group">
+      <button type="button" class="tab active" id="tabMask" role="tab" aria-selected="true">1. 匿名化する（AIへ貼る前）</button>
+      <button type="button" class="tab" id="tabRestore" role="tab" aria-selected="false">2. 元に戻す（AIの返答）</button>
+    </div>
+    <div class="preset-bar">
+      <span class="preset-label">プリセット:</span>
+      <button type="button" class="btn-sm" id="presetBiz">ビジネス文書</button>
+      <button type="button" class="btn-sm" id="presetDev">コード・ログ</button>
+      <button type="button" class="btn-sm" id="presetAll">すべてオン</button>
+    </div>
+  </div>
+
+  <section id="maskPanel">
+    <div class="controls">
+      <div class="controls-row">
+        <label><input type="checkbox" id="optEmail" checked> メールアドレス</label>
+        <label><input type="checkbox" id="optPhone" checked> 電話番号</label>
+        <label><input type="checkbox" id="optKey" checked> APIキー・秘密値</label>
+        <label><input type="checkbox" id="optPath" checked> パスのユーザー名</label>
+        <label><input type="checkbox" id="optAddr" checked> 郵便番号・住所</label>
+        <label><input type="checkbox" id="optCard" checked> 長桁番号（カード/口座等）</label>
+        <label><input type="checkbox" id="optIp" checked> IPアドレス</label>
+        <label><input type="checkbox" id="optCorp"> 法人名（株式会社等）</label>
+        <label><input type="checkbox" id="optUrl"> URL</label>
+      </div>
+
+      <div class="style-row">
+        <div class="style-group">
+          <label for="tokenStyle" class="meta">置換トークン形式:</label>
+          <select id="tokenStyle">
+            <option value="jp" selected>日本語ラベル（例: [メールA]・復元可）</option>
+            <option value="en">英語ID（例: &lt;EMAIL_1&gt;・コード向け・復元可）</option>
+            <option value="redact">一律伏字（例: [伏字]・復元不可）</option>
+          </select>
+        </div>
+        <span class="meta">ショートカット: Cmd / Ctrl + Enter で実行</span>
+      </div>
+
+      <div class="custom-box">
+        <div>
+          <div class="meta" style="margin-bottom:4px;">独自に隠したい語（1行に1語、または「元の語 =&gt; 置換名」で指定。ブラウザ内のみ保存）</div>
+          <textarea id="customTerms" placeholder="山田太郎&#10;株式会社サンプル =&gt; [会社A]&#10;プロジェクトX =&gt; [案件A]"></textarea>
+        </div>
+        <div class="custom-actions">
+          <button type="button" class="btn-sm" id="exportDictBtn">辞書を保存</button>
+          <button type="button" class="btn-sm" id="importDictBtn">辞書を読込</button>
+          <button type="button" class="btn-sm" id="clearCustomBtn">辞書を消去</button>
+          <input type="file" id="importDictInput" accept=".txt,.json" class="hidden">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="pane">
+        <div class="pane-head">
+          <span class="pane-title">元の文章（テキストファイルをドロップ可）</span>
+          <div class="pane-tools">
+            <button type="button" class="btn-sm" id="loadFileBtn">ファイル読込</button>
+            <input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.log,.env,.py,.js,.ts,.html,.yml,.yaml,.xml" class="hidden">
+            <span class="meta" id="inCount">0文字</span>
+          </div>
+        </div>
+        <textarea id="inputText" placeholder="AIに相談したい文章・メール・ログ・コードを貼り付けるか、テキストファイルをここにドロップしてください。"></textarea>
+      </div>
+      <div class="pane">
+        <div class="pane-head">
+          <span class="pane-title">匿名化後（AIへ貼る文章）</span>
+          <div class="pane-tools">
+            <button type="button" class="btn-sm" id="downloadMaskedBtn">保存(.txt)</button>
+            <span class="meta" id="outCount">0文字</span>
+          </div>
+        </div>
+        <textarea id="maskedText" readonly placeholder="「匿名化する」を押すとここに結果が出ます。"></textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="primary" id="runMaskBtn">匿名化する</button>
+      <button type="button" id="runMaskCopyBtn">匿名化してコピー</button>
+      <button type="button" id="copyMaskedBtn">匿名化後をコピー</button>
+      <button type="button" id="clearAllBtn">入力をクリア</button>
+      <span class="status" id="maskStatus">待機中</span>
+    </div>
+    <div class="breakdown" id="maskBreakdown"></div>
+  </section>
+
+  <section id="restorePanel" class="hidden">
+    <div class="grid">
+      <div class="pane">
+        <div class="pane-head">
+          <span class="pane-title">AIの返答（[メールA] などのまま貼付）</span>
+          <span class="meta" id="resInCount">0文字</span>
+        </div>
+        <textarea id="aiReplyText" placeholder="AIから返ってきた文章をここに貼り付けてください。現在の対応表をもとに自動で元の語へ戻します。"></textarea>
+      </div>
+      <div class="pane">
+        <div class="pane-head">
+          <span class="pane-title">復元後（元の語に戻した文章）</span>
+          <div class="pane-tools">
+            <button type="button" class="btn-sm" id="downloadRestoredBtn">保存(.txt)</button>
+            <span class="meta" id="resOutCount">0文字</span>
+          </div>
+        </div>
+        <textarea id="restoredText" readonly placeholder="「元に戻す」を押すとここに結果が出ます。"></textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="primary" id="runRestoreBtn">元に戻す</button>
+      <button type="button" id="runRestoreCopyBtn">元に戻してコピー</button>
+      <button type="button" id="copyRestoredBtn">復元後をコピー</button>
+      <button type="button" id="clearRestoreBtn">返答欄をクリア</button>
+      <span class="status" id="restoreStatus">対応表を使って復元します</span>
+    </div>
+  </section>
+
+  <section class="map-section">
+    <div class="map-head">
+      <h2>現在の置換対応表（<span id="mapCount">0</span>件）</h2>
+      <div class="map-actions">
+        <button type="button" class="btn-sm" id="exportMapBtn">対応表をJSON保存</button>
+        <button type="button" class="btn-sm" id="importMapBtn">対応表を読込</button>
+        <button type="button" class="btn-sm" id="resetMapBtn">対応表をリセット</button>
+        <input type="file" id="importMapInput" accept=".json" class="hidden">
+      </div>
+    </div>
+    <div id="mapContainer">
+      <p class="empty">まだ置換された項目はありません（対応表はこのタブ内メモリにのみ保持され、閉じると自動消去されます）。</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>LaplaceZETA — MaskNote v1.0</span>
+    <span>外部送信なし・オフライン動作・対応表は手動保存しない限りブラウザ終了時に破棄されます</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const STORAGE_THEME = "masknote_theme_v1";
+  const STORAGE_CUSTOM = "masknote_custom_terms_v1";
+  const STORAGE_STYLE = "masknote_token_style_v1";
+
+  const $ = (id) => document.getElementById(id);
+
+  // 対応表（タブ内メモリ保持：同じ元文字列には同じトークンを割当）
+  let origToToken = new Map();
+  let tokenToOrig = new Map();
+  let categoryCounters = {};
+
+  const LABELS = {
+    custom: { jp: "伏字", en: "TERM" },
+    user:   { jp: "ユーザー", en: "USER" },
+    key:    { jp: "キー", en: "SECRET" },
+    email:  { jp: "メール", en: "EMAIL" },
+    url:    { jp: "URL_", en: "URL" },
+    zip:    { jp: "郵便番号", en: "ZIP" },
+    addr:   { jp: "住所", en: "ADDR" },
+    phone:  { jp: "電話", en: "PHONE" },
+    ip:     { jp: "IP_", en: "IP" },
+    corp:   { jp: "法人", en: "ORG" },
+    num:    { jp: "番号", en: "NUM" },
+  };
+
+  function indexToAlpha(n) {
+    let s = "";
+    let x = n;
+    while (x > 0) {
+      x -= 1;
+      s = String.fromCharCode(65 + (x % 26)) + s;
+      x = Math.floor(x / 26);
+    }
+    return s;
+  }
+
+  function nextToken(catKey) {
+    const style = $("tokenStyle").value;
+    if (style === "redact") return "[伏字]";
+    const meta = LABELS[catKey] || { jp: "伏字", en: "MASK" };
+    categoryCounters[catKey] = (categoryCounters[catKey] || 0) + 1;
+    const format = (idx) =>
+      style === "en"
+        ? `<${meta.en}_${idx}>`
+        : `[${meta.jp}${indexToAlpha(idx)}]`;
+    let tok = format(categoryCounters[catKey]);
+    while (tokenToOrig.has(tok)) {
+      categoryCounters[catKey] += 1;
+      tok = format(categoryCounters[catKey]);
+    }
+    return tok;
+  }
+
+  function registerPair(original, preferredToken, catKey) {
+    if (!original) return original;
+    const style = $("tokenStyle").value;
+    if (style === "redact") {
+      return preferredToken || "[伏字]";
+    }
+    if (origToToken.has(original)) return origToToken.get(original);
+    const token =
+      preferredToken && !tokenToOrig.has(preferredToken)
+        ? preferredToken
+        : nextToken(catKey);
+    origToToken.set(original, token);
+    tokenToOrig.set(token, original);
+    return token;
+  }
+
+  function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function parseCustomRules(raw) {
+    const rules = [];
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      if (trimmed.includes("=>")) {
+        const idx = trimmed.indexOf("=>");
+        const src = trimmed.slice(0, idx).trim();
+        const dst = trimmed.slice(idx + 2).trim();
+        if (src) rules.push({ src, dst: dst || null });
+      } else {
+        rules.push({ src: trimmed, dst: null });
+      }
+    }
+    rules.sort((a, b) => b.src.length - a.src.length);
+    return rules;
+  }
+
+  function isAlreadyToken(str) {
+    return /^\[[^\]]+\]$/.test(str) || /^<[A-Z]+_\d+>$/.test(str);
+  }
+
+  function maskText() {
+    const src = $("inputText").value;
+    if (!src) {
+      $("maskedText").value = "";
+      $("outCount").textContent = "0文字";
+      $("maskStatus").textContent = "元の文章が空です";
+      $("maskBreakdown").textContent = "";
+      return false;
+    }
+
+    let out = src;
+    let replaceHits = 0;
+    const hitByCat = {};
+    const countHit = (name) => {
+      replaceHits += 1;
+      hitByCat[name] = (hitByCat[name] || 0) + 1;
+    };
+
+    // 二重置換・連鎖置換を完全に防ぐため、置換済みトークンを一時マーカーへ退避し最後に一括展開する
+    const placeholders = [];
+    const stash = (token) => {
+      const idx = placeholders.length;
+      placeholders.push(token);
+      return `\uE000MN_${idx}\uE001`;
+    };
+
+    // 1. 独自辞書（最優先）
+    const customRules = parseCustomRules($("customTerms").value);
+    for (const r of customRules) {
+      const re = new RegExp(escapeRegExp(r.src), "g");
+      out = out.replace(re, (m) => {
+        countHit("独自辞書");
+        return stash(registerPair(m, r.dst, "custom"));
+      });
+    }
+
+    // 2. パスのユーザー名
+    if ($("optPath").checked) {
+      out = out.replace(/(\/(?:Users|home)\/|C:\\Users\\)([A-Za-z0-9._-]+)/g, (full, prefix, user) => {
+        if (isAlreadyToken(user)) return full;
+        countHit("パス");
+        return prefix + stash(registerPair(user, null, "user"));
+      });
+    }
+
+    // 3. APIキー・トークン・.env秘密値
+    if ($("optKey").checked) {
+      const keyRe = /\b(?:sk-ant-[A-Za-z0-9_-]{16,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|pk_(?:live|test)_[A-Za-z0-9]{16,}|rk_(?:live|test)_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{25,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{16,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
+      out = out.replace(keyRe, (m) => {
+        countHit("APIキー");
+        return stash(registerPair(m, null, "key"));
+      });
+      const bearerRe = /(\bBearer\s+)([A-Za-z0-9._~+/-]{16,}=*)/g;
+      out = out.replace(bearerRe, (full, prefix, secret) => {
+        if (isAlreadyToken(secret)) return full;
+        countHit("APIキー");
+        return prefix + stash(registerPair(secret, null, "key"));
+      });
+      const envRe = /(\b[A-Z0-9_]*(?:API_KEY|SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE_KEY)\s*[=:]\s*["']?)([^\s"'#\uE000\uE001]{8,})(["']?)/g;
+      out = out.replace(envRe, (full, p1, secret, p3) => {
+        if (isAlreadyToken(secret)) return full;
+        countHit("秘密値");
+        return p1 + stash(registerPair(secret, null, "key")) + p3;
+      });
+    }
+
+    // 4. URL（任意：メールより先に保護して URL 内 @ の部分分割を防ぐ）
+    if ($("optUrl").checked) {
+      const urlRe = /https?:\/\/[^\s<>「」『』（）()\uE000\uE001]+/g;
+      out = out.replace(urlRe, (m) => {
+        countHit("URL");
+        return stash(registerPair(m, null, "url"));
+      });
+    }
+
+    // 5. メールアドレス
+    if ($("optEmail").checked) {
+      const emailRe = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+      out = out.replace(emailRe, (m) => {
+        countHit("メール");
+        return stash(registerPair(m, null, "email"));
+      });
+    }
+
+    // 6. 長桁番号（12〜19桁・4桁×4組を電話番号より先に保護し、0始まり16桁カード番号の誤分割を防ぐ）
+    if ($("optCard").checked) {
+      const cardRe = /(?<![-\d])(?:\d{4}[-\s]){3}\d{3,4}(?![-\d])|(?<![-\d])\d{12,19}(?![-\d])/g;
+      out = out.replace(cardRe, (m) => {
+        countHit("長桁番号");
+        return stash(registerPair(m, null, "num"));
+      });
+    }
+
+    // 7. 電話番号（前後数字境界を厳格化し、郵便番号より先に処理）
+    if ($("optPhone").checked) {
+      const phoneRe = /(?<![-\d])(?:\+81[-\s]?|0)(?:\d{1,4}\(\d{1,4}\)\d{3,4}|\d{1,4}[-\s]\d{1,4}[-\s]\d{3,4}|\d{9,10})(?![-\d])/g;
+      out = out.replace(phoneRe, (m) => {
+        countHit("電話");
+        return stash(registerPair(m, null, "phone"));
+      });
+    }
+
+    // 8. 郵便番号・日本の住所
+    if ($("optAddr").checked) {
+      out = out.replace(/(?:〒\s*)?(?<![-\d])\d{3}-\d{4}(?![-\d])/g, (m) => {
+        countHit("郵便番号");
+        return stash(registerPair(m, null, "zip"));
+      });
+      const prefRe = /(?:北海道|青森県|岩手県|宮城県|秋田県|山形県|福島県|茨城県|栃木県|群馬県|埼玉県|千葉県|東京都|神奈川県|新潟県|富山県|石川県|福井県|山梨県|長野県|岐阜県|静岡県|愛知県|三重県|滋賀県|京都府|大阪府|兵庫県|奈良県|和歌山県|鳥取県|島根県|岡山県|広島県|山口県|徳島県|香川県|愛媛県|高知県|福岡県|佐賀県|長崎県|熊本県|大分県|宮崎県|鹿児島県|沖縄県)[^\s、。,.\n「」『』（）()\uE000\uE001]{2,36}/g;
+      out = out.replace(prefRe, (m) => {
+        countHit("住所");
+        return stash(registerPair(m, null, "addr"));
+      });
+    }
+
+    // 9. IPv4アドレス
+    if ($("optIp").checked) {
+      const ipRe = /\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g;
+      out = out.replace(ipRe, (m) => {
+        countHit("IP");
+        return stash(registerPair(m, null, "ip"));
+      });
+    }
+
+    // 10. 法人名補助（任意）
+    if ($("optCorp").checked) {
+      const corpRe = /(?:(?:株式会社|有限会社|合同会社|合資会社|一般社団法人|特定非営利活動法人)[一-龠ぁ-んァ-ヶーA-Za-z0-9・]{1,20}|[一-龠ぁ-んァ-ヶーA-Za-z0-9・]{2,20}(?:株式会社|有限会社|合同会社))/g;
+      out = out.replace(corpRe, (m) => {
+        countHit("法人名");
+        return stash(registerPair(m, null, "corp"));
+      });
+    }
+
+    // 一時マーカーを実トークンへ一括展開
+    out = out.replace(/\uE000MN_(\d+)\uE001/g, (_, idxStr) => placeholders[Number(idxStr)] ?? "");
+
+    $("maskedText").value = out;
+    $("outCount").textContent = `${out.length}文字`;
+    $("maskStatus").textContent = `完了（${replaceHits}箇所を置換・対応表 ${tokenToOrig.size}件）`;
+    const parts = Object.entries(hitByCat).map(([k, v]) => `${k} ${v}`);
+    $("maskBreakdown").textContent = parts.length ? `内訳: ${parts.join(" / ")}` : "検出された対象はありませんでした";
+    renderMap();
+    return true;
+  }
+
+  function restoreText() {
+    const src = $("aiReplyText").value;
+    if (!src) {
+      $("restoredText").value = "";
+      $("resOutCount").textContent = "0文字";
+      $("restoreStatus").textContent = "AIの返答欄が空です";
+      return false;
+    }
+    if (tokenToOrig.size === 0) {
+      $("restoredText").value = src;
+      $("resOutCount").textContent = `${src.length}文字`;
+      $("restoreStatus").textContent = "対応表が空のためそのまま表示しました";
+      return true;
+    }
+
+    // 1パス同時復元により、復元文字列内に別トークンが含まれていても連鎖復元を起こさない
+    let hits = 0;
+    const pairs = Array.from(tokenToOrig.entries()).sort((a, b) => b[0].length - a[0].length);
+    const unionRe = new RegExp(pairs.map(([tok]) => escapeRegExp(tok)).join("|"), "g");
+    const out = src.replace(unionRe, (matched) => {
+      hits += 1;
+      return tokenToOrig.get(matched) ?? matched;
+    });
+    $("restoredText").value = out;
+    $("resOutCount").textContent = `${out.length}文字`;
+    $("restoreStatus").textContent = `復元完了（${hits}箇所を元の語へ戻しました）`;
+    return true;
+  }
+
+  function renderMap() {
+    $("mapCount").textContent = String(tokenToOrig.size);
+    const box = $("mapContainer");
+    if (tokenToOrig.size === 0) {
+      box.innerHTML = '<p class="empty">まだ置換された項目はありません（対応表はこのタブ内メモリにのみ保持され、閉じると自動消去されます）。</p>';
+      return;
+    }
+    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    const rows = Array.from(tokenToOrig.entries())
+      .map(([tok, orig]) => `<tr><td><span class="token">${esc(tok)}</span></td><td>${esc(orig)}</td></tr>`)
+      .join("");
+    box.innerHTML = `<table><thead><tr><th style="width:180px;">置換後トークン</th><th>元の文字列</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    $("themeBtn").textContent = theme === "dark" ? "白に切替" : "黒に切替";
+    try { localStorage.setItem(STORAGE_THEME, theme); } catch {}
+  }
+
+  function switchTab(mode) {
+    const isMask = mode === "mask";
+    $("maskPanel").classList.toggle("hidden", !isMask);
+    $("restorePanel").classList.toggle("hidden", isMask);
+    $("tabMask").classList.toggle("active", isMask);
+    $("tabRestore").classList.toggle("active", !isMask);
+    $("tabMask").setAttribute("aria-selected", String(isMask));
+    $("tabRestore").setAttribute("aria-selected", String(!isMask));
+  }
+
+  function applyPreset(name) {
+    const sets = {
+      biz: { optEmail: true, optPhone: true, optKey: false, optPath: false, optAddr: true, optCard: true, optIp: false, optCorp: true, optUrl: false },
+      dev: { optEmail: true, optPhone: false, optKey: true, optPath: true, optAddr: false, optCard: false, optIp: true, optCorp: false, optUrl: true },
+      all: { optEmail: true, optPhone: true, optKey: true, optPath: true, optAddr: true, optCard: true, optIp: true, optCorp: true, optUrl: true },
+    };
+    const cfg = sets[name];
+    if (!cfg) return;
+    for (const [id, val] of Object.entries(cfg)) {
+      $(id).checked = val;
+    }
+    $("maskStatus").textContent = `プリセットを適用しました`;
+  }
+
+  async function copyField(el, statusEl, label) {
+    if (!el.value) {
+      statusEl.textContent = "コピーする文章がありません";
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(el.value);
+      statusEl.textContent = `${label}をコピーしました`;
+    } catch {
+      el.select();
+      document.execCommand("copy");
+      statusEl.textContent = `${label}をコピーしました`;
+    }
+  }
+
+  function downloadText(content, filename, statusEl) {
+    if (!content) {
+      statusEl.textContent = "保存する内容がありません";
+      return;
+    }
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    statusEl.textContent = `${filename} を保存しました`;
+  }
+
+  function loadTextFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "");
+      $("inputText").value = text;
+      $("inCount").textContent = `${text.length}文字`;
+      $("maskStatus").textContent = `ファイル「${file.name}」を読み込みました`;
+    };
+    reader.readAsText(file, "UTF-8");
+  }
+
+  // イベント登録
+  $("tabMask").addEventListener("click", () => switchTab("mask"));
+  $("tabRestore").addEventListener("click", () => switchTab("restore"));
+  $("presetBiz").addEventListener("click", () => applyPreset("biz"));
+  $("presetDev").addEventListener("click", () => applyPreset("dev"));
+  $("presetAll").addEventListener("click", () => applyPreset("all"));
+
+  $("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+
+  $("tokenStyle").addEventListener("change", (e) => {
+    try { localStorage.setItem(STORAGE_STYLE, e.target.value); } catch {}
+  });
+
+  $("inputText").addEventListener("input", (e) => {
+    $("inCount").textContent = `${e.target.value.length}文字`;
+  });
+  $("aiReplyText").addEventListener("input", (e) => {
+    $("resInCount").textContent = `${e.target.value.length}文字`;
+  });
+
+  // ドラッグ＆ドロップ読込
+  const inputArea = $("inputText");
+  inputArea.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    inputArea.classList.add("dragover");
+  });
+  inputArea.addEventListener("dragleave", () => {
+    inputArea.classList.remove("dragover");
+  });
+  inputArea.addEventListener("drop", (e) => {
+    e.preventDefault();
+    inputArea.classList.remove("dragover");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+      loadTextFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  $("loadFileBtn").addEventListener("click", () => $("fileInput").click());
+  $("fileInput").addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) loadTextFile(e.target.files[0]);
+    e.target.value = "";
+  });
+
+  $("downloadMaskedBtn").addEventListener("click", () =>
+    downloadText($("maskedText").value, "masked_text.txt", $("maskStatus"))
+  );
+  $("downloadRestoredBtn").addEventListener("click", () =>
+    downloadText($("restoredText").value, "restored_text.txt", $("restoreStatus"))
+  );
+
+  // 独自辞書の保存・読込
+  $("customTerms").addEventListener("input", (e) => {
+    try { localStorage.setItem(STORAGE_CUSTOM, e.target.value); } catch {}
+  });
+  $("exportDictBtn").addEventListener("click", () =>
+    downloadText($("customTerms").value, "masknote_dictionary.txt", $("maskStatus"))
+  );
+  $("importDictBtn").addEventListener("click", () => $("importDictInput").click());
+  $("importDictInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let text = String(reader.result || "");
+      if (file.name.endsWith(".json")) {
+        try {
+          const obj = JSON.parse(text);
+          if (typeof obj.customTerms === "string") text = obj.customTerms;
+        } catch {}
+      }
+      $("customTerms").value = text;
+      try { localStorage.setItem(STORAGE_CUSTOM, text); } catch {}
+      $("maskStatus").textContent = `辞書「${file.name}」を読み込みました`;
+    };
+    reader.readAsText(file, "UTF-8");
+    e.target.value = "";
+  });
+  $("clearCustomBtn").addEventListener("click", () => {
+    $("customTerms").value = "";
+    try { localStorage.removeItem(STORAGE_CUSTOM); } catch {}
+    $("maskStatus").textContent = "独自辞書を消去しました";
+  });
+
+  // 匿名化・復元アクション
+  $("runMaskBtn").addEventListener("click", maskText);
+  $("runMaskCopyBtn").addEventListener("click", async () => {
+    if (maskText()) await copyField($("maskedText"), $("maskStatus"), "匿名化後の文章");
+  });
+  $("runRestoreBtn").addEventListener("click", restoreText);
+  $("runRestoreCopyBtn").addEventListener("click", async () => {
+    if (restoreText()) await copyField($("restoredText"), $("restoreStatus"), "復元後の文章");
+  });
+  $("copyMaskedBtn").addEventListener("click", () => copyField($("maskedText"), $("maskStatus"), "匿名化後の文章"));
+  $("copyRestoredBtn").addEventListener("click", () => copyField($("restoredText"), $("restoreStatus"), "復元後の文章"));
+
+  $("clearAllBtn").addEventListener("click", () => {
+    $("inputText").value = "";
+    $("maskedText").value = "";
+    $("inCount").textContent = "0文字";
+    $("outCount").textContent = "0文字";
+    $("maskBreakdown").textContent = "";
+    $("maskStatus").textContent = "入力をクリアしました";
+  });
+
+  $("clearRestoreBtn").addEventListener("click", () => {
+    $("aiReplyText").value = "";
+    $("restoredText").value = "";
+    $("resInCount").textContent = "0文字";
+    $("resOutCount").textContent = "0文字";
+    $("restoreStatus").textContent = "返答欄をクリアしました";
+  });
+
+  // 対応表 JSON 保存・読込・リセット
+  $("exportMapBtn").addEventListener("click", () => {
+    if (tokenToOrig.size === 0) {
+      $("maskStatus").textContent = "保存する対応表が空です";
+      return;
+    }
+    const payload = {
+      tool: "MaskNote",
+      version: "1.0",
+      exportedAt: new Date().toISOString(),
+      pairs: Array.from(tokenToOrig.entries()).map(([token, original]) => ({ token, original })),
+    };
+    downloadText(JSON.stringify(payload, null, 2), "masknote_map.json", $("maskStatus"));
+  });
+  $("importMapBtn").addEventListener("click", () => $("importMapInput").click());
+  $("importMapInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || "{}"));
+        const list = Array.isArray(data.pairs) ? data.pairs : [];
+        let loaded = 0;
+        for (const item of list) {
+          if (item && typeof item.token === "string" && item.token.length > 0 && typeof item.original === "string") {
+            tokenToOrig.set(item.token, item.original);
+            origToToken.set(item.original, item.token);
+            loaded += 1;
+          }
+        }
+        renderMap();
+        $("maskStatus").textContent = `対応表を ${loaded}件 読み込みました`;
+        $("restoreStatus").textContent = `対応表を ${loaded}件 読み込みました`;
+      } catch {
+        $("maskStatus").textContent = "対応表JSONの形式を読み込めませんでした";
+      }
+    };
+    reader.readAsText(file, "UTF-8");
+    e.target.value = "";
+  });
+  $("resetMapBtn").addEventListener("click", () => {
+    origToToken.clear();
+    tokenToOrig.clear();
+    categoryCounters = {};
+    renderMap();
+    $("maskStatus").textContent = "対応表をリセットしました";
+  });
+
+  // キーボードショートカット（Cmd/Ctrl + Enter）
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      e.preventDefault();
+      if (!$("maskPanel").classList.contains("hidden")) {
+        maskText();
+      } else {
+        restoreText();
+      }
+    }
+  });
+
+  // サンプル入力（完全ダミーデータ）
+  $("sampleBtn").addEventListener("click", () => {
+    switchTab("mask");
+    $("customTerms").value = "佐藤花子 => [担当A]\n株式会社テスト商事 => [取引先A]";
+    $("inputText").value = [
+      "株式会社テスト商事の佐藤花子様へ返信メールを作りたいです。",
+      "連絡先: hanako.sato@example.com / 090-1234-5678",
+      "送付先: 〒100-0001 東京都千代田区サンプル町1-2-3",
+      "サーバーIP: 192.168.10.25 / 設定パス: /home/sampleuser/work/config.env",
+      "OPENAI_API_KEY=sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz123456"
+    ].join("\n");
+    $("inCount").textContent = `${$("inputText").value.length}文字`;
+    maskText();
+  });
+
+  // 初期化
+  try {
+    const savedTheme = localStorage.getItem(STORAGE_THEME);
+    applyTheme(savedTheme === "dark" ? "dark" : "light");
+    const savedCustom = localStorage.getItem(STORAGE_CUSTOM);
+    if (savedCustom) $("customTerms").value = savedCustom;
+    const savedStyle = localStorage.getItem(STORAGE_STYLE);
+    if (savedStyle && ["jp", "en", "redact"].includes(savedStyle)) {
+      $("tokenStyle").value = savedStyle;
+    }
+  } catch {
+    applyTheme("light");
+  }
+})();
+</script>
+</body>
+</html>
